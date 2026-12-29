@@ -1,0 +1,54 @@
+.gitignore
+  s_b8714ebc5fb167::t_b61c7a388d2ad5 2
+  s_b8714ebc5fb167::t_3e5ffc793fe625 1
+  s_b8714ebc5fb167::t_ba5a7966729c2c 3-5
+  s_b8714ebc5fb167::t_da96c9dc67d330 6-7
+tools/build-zip.mjs
+  s_b8714ebc5fb167::t_8c38d1638cce71 1-142
+package.json
+  s_b8714ebc5fb167::t_11bdb89db745c6 1-12
+.claude-plugin/marketplace.json
+  s_b8714ebc5fb167::t_a6cd1ca1513f10 1-14
+.github/workflows/ai-contribution.yml
+  s_b8714ebc5fb167::t_87d597d82bece6 1-110
+README.md
+  s_b8714ebc5fb167::t_752298ac252594 1-173
+actions/compute/action.yml
+  s_b8714ebc5fb167::t_733b656972e372 1-140
+actions/compute/compute-and-update.mjs
+  s_b8714ebc5fb167::t_d54b6b0cc81c82 1-517
+dtv-ai-ledger/.claude-plugin/plugin.json
+  s_b8714ebc5fb167::t_823fe7f17290b7 1-5
+dtv-ai-ledger/hooks/hooks.json
+  s_b8714ebc5fb167::t_e916932e6ee1a7 1-28
+dtv-ai-ledger/scripts/ai-ledger-common.mjs
+  s_b8714ebc5fb167::t_000888d4599a1a 1-78
+dtv-ai-ledger/scripts/ai-ledger-note-commit.mjs
+  s_b8714ebc5fb167::t_433fc409a5bef7 1-132
+dtv-ai-ledger/scripts/ai-ledger-note-remap-squash.mjs
+  s_b8714ebc5fb167::t_1fe5da7a2af62d 1-83
+dtv-ai-ledger/scripts/ai-ledger-presnapshot.mjs
+  s_b8714ebc5fb167::t_ac0bc2346e40c4 1-71
+dtv-ai-ledger/scripts/ai-ledger-record.mjs
+  s_b8714ebc5fb167::t_62a19a9d06fbc2 1-294
+dtv-ai-ledger/scripts/ai-ledger-report.mjs
+  s_b8714ebc5fb167::t_ef69a79f7c6f2c 1-276
+dtv-ai-ledger/scripts/doctor.mjs
+  s_b8714ebc5fb167::t_406a174527ffcb 1-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d498f99dce1e845292053c57278f813cd2755cf",
+  "prompts": {},
+  "sessions": {
+    "s_b8714ebc5fb167": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ff26d56-65a2-4106-97ad-44fa743679ad",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Raghavendra Reddy Bollapu <raghavendra.reddy.bollapu@ibm.com>"
+    }
+  }
+}
