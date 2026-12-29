@@ -7,7 +7,7 @@ name: AI Contribution % -> Jira (reusable)
 #       types: [closed]
 #   jobs:
 #     ai:
-#       uses: DTV-IT/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
+#       uses: Raghava9441/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
 #       secrets: inherit
 #
 # This is the "zero files per repository" rung: no script to vendor, no YAML to keep in sync across
@@ -98,7 +98,7 @@ jobs:
       # the action at @v1 separately. Move them together on every release, or a consumer can end up
       # running a new workflow against an old action.
       - name: Compute AI contribution and update Jira
-        uses: DTV-IT/dtv-ai-ledger/actions/compute@v1
+        uses: Raghava9441/dtv-ai-ledger/actions/compute@v1
         with:
           pr: ${{ inputs.pr || github.event.pull_request.number }}
           github-token: ${{ secrets.GITHUB_TOKEN }}

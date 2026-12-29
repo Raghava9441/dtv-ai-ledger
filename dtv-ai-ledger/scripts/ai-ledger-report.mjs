@@ -83,7 +83,15 @@ const loadLedgerFromNotes = (range) => {
     commitsWithNotes += 1;
     try {
       const { entries } = JSON.parse(raw);
-      for (const { h, f } of entries ?? []) {
+      for (const entry of entries ?? []) {
+        // Two spellings in the wild, and reading only one silently yields 0%.
+        // The `ai-ledger/1.1.0` recorder writes line_hash/file_path; notes written by the
+        // earlier recorder use the short h/f. The HASHES are identical either way -- both
+        // sides compute sha256(normalize(line)).slice(0, 16) over the same normalise rules --
+        // so accepting both key names is all that is needed to read either generation.
+        const h = entry.h ?? entry.line_hash;
+        const f = entry.f ?? entry.file_path;
+        if (!h || !f) continue;
         if (!byFile.has(f)) byFile.set(f, new Map());
         const counts = byFile.get(f);
         counts.set(h, (counts.get(h) ?? 0) + 1);

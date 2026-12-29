@@ -74,7 +74,7 @@ on:
 
 jobs:
   ai:
-    uses: DTV-IT/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
+    uses: Raghava9441/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
     secrets: inherit
 ```
 
@@ -93,7 +93,7 @@ on:
 
 jobs:
   ai:
-    uses: DTV-IT/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
+    uses: Raghava9441/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
     with:
       pr: ${{ inputs.pr }}
       dry-run: true
@@ -107,7 +107,7 @@ If a repository would rather own its own job:
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }       # required -- a shallow clone measures as 0%
-- uses: DTV-IT/dtv-ai-ledger/actions/compute@v1
+- uses: Raghava9441/dtv-ai-ledger/actions/compute@v1
   with:
     pr: ${{ github.event.pull_request.number }}
     github-token: ${{ secrets.GITHUB_TOKEN }}
