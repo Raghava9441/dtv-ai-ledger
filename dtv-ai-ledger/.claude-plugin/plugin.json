@@ -1,0 +1,5 @@
+{
+  "name": "dtv-ai-ledger",
+  "version": "1.0.0",
+  "description": "Records which lines Claude Code authored and publishes them to git notes, so an AI-contribution percentage can be computed in CI without installing anything on a developer machine."
+}

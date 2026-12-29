@@ -1,0 +1,140 @@
+name: "AI Contribution to Jira"
+description: "Computes a merged PR's AI-contribution percentage from refs/notes/ai-ledger and writes it to the Jira AI Contribution (%) field."
+
+# A COMPOSITE ACTION, deliberately, rather than only a reusable workflow.
+#
+# A reusable workflow hands the caller just the workflow file. Any actions/checkout inside it runs in
+# the caller's context and checks out the CALLER's repository, so compute-and-update.mjs would simply
+# not be on disk. The documented escape (checkout with repository: ${{ job.workflow_repository }})
+# works, but it needs a token to clone a private repo and those job.workflow_* properties are not
+# available on GitHub Enterprise Server.
+#
+# A composite action has neither problem: GitHub clones this whole repository onto the runner itself
+# and sets GITHUB_ACTION_PATH to this directory, so dtv-ai-ledger/scripts/ is reachable at
+# $GITHUB_ACTION_PATH/../../dtv-ai-ledger/scripts/ with no extra checkout, no PAT and no secret.
+#
+# For a private repository this still requires Settings -> Actions -> General -> Access on THIS
+# repository to allow access from repositories in the organization, or every `uses:` fails to
+# resolve before a single step runs.
+
+inputs:
+  pr:
+    description: "Pull request number to measure, e.g. 560."
+    required: true
+  github-token:
+    description: "Token for `gh pr view` against the CALLING repository. secrets.GITHUB_TOKEN is enough; it needs only contents:read and pull-requests:read."
+    required: true
+  jira-email:
+    description: "Jira service-account email. Never a personal account -- the write is attributed to whoever owns this."
+    required: false
+    default: ""
+  jira-api-token:
+    description: "Jira service-account API token. Pass a secret; never a literal."
+    required: false
+    default: ""
+  jira-base-url:
+    description: "Jira site base URL."
+    required: false
+    default: "https://directv-it.atlassian.net"
+  ai-field-id:
+    description: "Custom field id for AI Contribution (%)."
+    required: false
+    default: "customfield_18814"
+  dry-run:
+    description: "'true' to compute and log only, writing nothing to Jira."
+    required: false
+    default: "false"
+  allow-partial:
+    description: "'true' to warn instead of aborting when some commits in the range carry no attribution note."
+    required: false
+    default: "false"
+  upload-artifact:
+    description: "'true' to upload the per-file breakdown as a build artifact."
+    required: false
+    default: "true"
+
+outputs:
+  percent:
+    description: "The rounded percentage written to Jira, or empty if nothing was written."
+    value: ${{ steps.compute.outputs.percent }}
+  ticket:
+    description: "The Jira key that was resolved and written to, or empty."
+    value: ${{ steps.compute.outputs.ticket }}
+
+runs:
+  using: composite
+  steps:
+    # The caller checks out its own repository; an action that checked out on the caller's behalf
+    # would clobber a workspace it does not own. What this cannot tolerate is a SHALLOW clone: the
+    # notes walk and `git diff <base>..<head>` cannot resolve an arbitrary range without history, and
+    # the failure would otherwise surface as a confusing 0% rather than an error.
+    - name: Verify prerequisites
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
+          echo "::error::Node 20+ required; found $(node -v). Add actions/setup-node before this step."
+          exit 1
+        fi
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          echo "::error::Shallow clone. Check out with fetch-depth: 0 -- a partial history silently measures as 0%."
+          exit 1
+        fi
+
+    # The PR number is the only value that reaches a shell, and the step above has not run any
+    # caller-controlled text either. PR title and body are NOT interpolated anywhere in this file:
+    # they are set by whoever opened the pull request, and a title containing $(...) or backticks
+    # would execute on the runner with the Jira token in scope. The script reads them via the gh API
+    # as data instead.
+    - name: Compute AI contribution and update Jira
+      id: compute
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        JIRA_BASE_URL: ${{ inputs.jira-base-url }}
+        JIRA_EMAIL: ${{ inputs.jira-email }}
+        JIRA_API_TOKEN: ${{ inputs.jira-api-token }}
+        AI_FIELD_ID: ${{ inputs.ai-field-id }}
+        ALLOW_PARTIAL: ${{ inputs.allow-partial }}
+        PR_NUMBER: ${{ inputs.pr }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      run: |
+        set -euo pipefail
+        case "$PR_NUMBER" in
+          ''|*[!0-9]*) echo "::error::pr must be a number; got '$PR_NUMBER'"; exit 1 ;;
+        esac
+        ARGS=(--pr "$PR_NUMBER")
+        [ "$DRY_RUN" = "true" ] && ARGS+=(--dry-run)
+        node "$GITHUB_ACTION_PATH/compute-and-update.mjs" "${ARGS[@]}" | tee ai-contribution.log
+        # Surfaced as step outputs so a caller can gate on the number without re-parsing the log.
+        PCT=$(grep -oE 'AI contribution: [0-9]+%' ai-contribution.log | tail -1 | grep -oE '[0-9]+' || true)
+        TICKET=$(grep -oE '\b[A-Z][A-Z0-9]{1,9}-[0-9]+\b' ai-contribution.log | tail -1 || true)
+        echo "percent=${PCT}" >> "$GITHUB_OUTPUT"
+        echo "ticket=${TICKET}" >> "$GITHUB_OUTPUT"
+
+    # The per-file breakdown behind the percentage. A number nobody can trace back to specific lines
+    # gets disputed and then ignored; this is what makes it auditable after the fact.
+    - name: Attach the per-file breakdown
+      if: always() && inputs.upload-artifact == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ inputs.pr }}
+      run: |
+        set -euo pipefail
+        REPORTER="$GITHUB_ACTION_PATH/../../dtv-ai-ledger/scripts/ai-ledger-report.mjs"
+        BASE=$(gh pr view "$PR_NUMBER" --json baseRefOid --jq .baseRefOid)
+        HEAD_SHA=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)
+        node "$REPORTER" "$BASE..$HEAD_SHA" --from-notes --json > ai-contribution.json || true
+        node "$REPORTER" "$BASE..$HEAD_SHA" --from-notes >> ai-contribution.log || true
+
+    - name: Upload report
+      if: always() && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ai-contribution-${{ inputs.pr }}
+        path: |
+          ai-contribution.json
+          ai-contribution.log
+        if-no-files-found: warn
+        retention-days: 30

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+ai-contribution.json
+ai-contribution.log
+*.zip
+.DS_Store

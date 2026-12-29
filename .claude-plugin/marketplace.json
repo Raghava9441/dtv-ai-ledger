@@ -1,0 +1,14 @@
+{
+  "name": "dtv-plugins",
+  "description": "DIRECTV internal Claude Code plugins",
+  "owner": {
+    "name": "DIRECTV Video Sales Engineering"
+  },
+  "plugins": [
+    {
+      "name": "dtv-ai-ledger",
+      "source": "./dtv-ai-ledger",
+      "description": "AI-contribution attribution: records Claude Code authorship into git notes for CI reporting"
+    }
+  ]
+}

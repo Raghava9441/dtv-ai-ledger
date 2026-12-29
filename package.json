@@ -1,0 +1,12 @@
+{
+  "name": "dtv-ai-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude Code plugin + GitHub composite action that measure AI contribution and write it to Jira.",
+  "type": "module",
+  "scripts": {
+    "build:zip": "node tools/build-zip.mjs",
+    "doctor": "node dtv-ai-ledger/scripts/doctor.mjs"
+  },
+  "license": "UNLICENSED"
+}

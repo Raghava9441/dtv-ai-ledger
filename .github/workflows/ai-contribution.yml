@@ -1,0 +1,110 @@
+name: AI Contribution % -> Jira (reusable)
+
+# REUSABLE WORKFLOW. A consuming repository adds four lines and nothing else:
+#
+#   on:
+#     pull_request:
+#       types: [closed]
+#   jobs:
+#     ai:
+#       uses: DTV-IT/dtv-ai-ledger/.github/workflows/ai-contribution.yml@v1
+#       secrets: inherit
+#
+# This is the "zero files per repository" rung: no script to vendor, no YAML to keep in sync across
+# repositories, and a fix here reaches every consumer on their next tag bump. Contrast with inlining
+# the logic in each repository's own workflow, which produces N copies that drift independently --
+# the same failure mode this project exists to avoid in the attribution scripts themselves.
+#
+# All the real work is the composite action in actions/compute. The workflow is a thin shell around
+# it so that a caller who prefers to own their own job can skip this file and use the action
+# directly; see README.md.
+
+on:
+  workflow_call:
+    inputs:
+      pr:
+        description: "PR number. Defaults to the pull request that triggered the caller."
+        type: string
+        required: false
+        default: ""
+      dry-run:
+        description: "Compute and log only; write nothing to Jira."
+        type: boolean
+        required: false
+        default: false
+      jira-base-url:
+        type: string
+        required: false
+        default: "https://directv-it.atlassian.net"
+      ai-field-id:
+        type: string
+        required: false
+        default: "customfield_18814"
+      allow-partial:
+        description: "Warn instead of aborting when some commits carry no attribution note."
+        type: boolean
+        required: false
+        default: false
+      runs-on:
+        type: string
+        required: false
+        default: "ubuntu-latest"
+    # Declared optional so that BOTH `secrets: inherit` and explicit passing work. Marking them
+    # required would break `inherit` for any caller that happens to name its secrets differently.
+    secrets:
+      JIRA_SERVICE_ACCOUNT_EMAIL:
+        required: false
+      JIRA_SERVICE_ACCOUNT_TOKEN:
+        required: false
+
+# Read-only against GitHub: repository contents plus PR metadata for `gh pr view`. The only write
+# anywhere is to Jira, over a separate service-account token.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ai-contribution:
+    # Only merged pull requests. One closed without merging contributed no code to the base branch,
+    # and measuring it would attach a percentage to a ticket for work that never landed.
+    # A caller-supplied `pr` (a manual backfill) bypasses the check deliberately.
+    if: inputs.pr != '' || github.event.pull_request.merged == true
+    runs-on: ${{ inputs.runs-on }}
+
+    # One run per PR. A re-run supersedes an in-flight one rather than racing it to the Jira field.
+    concurrency:
+      group: ai-ledger-${{ inputs.pr || github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      # fetch-depth: 0 -- the notes walk and `git diff <base>..<head>` cannot resolve an arbitrary
+      # range in a shallow clone. No `ref:` is needed: the script fetches refs/pull/<n>/head and
+      # refs/notes/ai-ledger itself, and measures from a detached worktree when the PR's commits are
+      # not reachable from whatever HEAD happens to be.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Absolute owner/repo form, not `./actions/compute`. A relative `./` path inside a reusable
+      # workflow resolves against the CALLER's workspace, where this action does not exist.
+      #
+      # That makes the two refs independent: the caller pins this workflow at @v1 and this line pins
+      # the action at @v1 separately. Move them together on every release, or a consumer can end up
+      # running a new workflow against an old action.
+      - name: Compute AI contribution and update Jira
+        uses: DTV-IT/dtv-ai-ledger/actions/compute@v1
+        with:
+          pr: ${{ inputs.pr || github.event.pull_request.number }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          jira-email: ${{ secrets.JIRA_SERVICE_ACCOUNT_EMAIL }}
+          jira-api-token: ${{ secrets.JIRA_SERVICE_ACCOUNT_TOKEN }}
+          jira-base-url: ${{ inputs.jira-base-url }}
+          ai-field-id: ${{ inputs.ai-field-id }}
+          dry-run: ${{ inputs.dry-run }}
+          allow-partial: ${{ inputs.allow-partial }}
