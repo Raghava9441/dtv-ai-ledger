@@ -1,0 +1,26 @@
+.github/workflows/ai-contribution.yml
+  s_1cafa38cf23c7d::t_00118bf213cf7b 10
+  s_1cafa38cf23c7d::t_4c83b4622d73b0 101
+dtv-ai-ledger/scripts/ai-ledger-report.mjs
+  s_1cafa38cf23c7d::t_5110600e51c270 86-94
+README.md
+  s_1cafa38cf23c7d::t_e518c9eb4c98b1 77
+  s_1cafa38cf23c7d::t_0752fb63a8d7e7 110
+  s_1cafa38cf23c7d::t_fd29fad255557e 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2cc903cefbc6ab593a771b7ae83dc1403e24156",
+  "prompts": {},
+  "sessions": {
+    "s_1cafa38cf23c7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c92e9521-567e-40c0-a6d5-ea9631b33ad5",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Raghavendra Reddy Bollapu <raghavendra.reddy.bollapu@ibm.com>"
+    }
+  }
+}
